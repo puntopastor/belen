@@ -185,7 +185,7 @@ function promptCode(o={}){
       <span class="sw" style="--rot:-2deg"><span class="scrap ${admin?'m':'y'} t1">${admin?'MODO ORGANIZADOR':'CÓDIGO DE LA FIESTA'}</span></span>
       ${instHtml}
       <p>${o.text||(admin?'Escribe el código de organizador para poder quitar fotos.':'Escribe el código que te han dado para subir y ver las fotos.')}</p>
-      <input id="codeIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Código">
+      <input id="codeIn" type="${o.password?'password':'text'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Código">
       <div class="cerr" id="codeErr"></div>
       <button id="codeOk"><span class="sw" style="--rot:1.5deg"><span class="scrap g t2">Entrar</span></span></button>
       ${o.skippable||o.cancel?`<button class="skip" id="codeSkip">${o.skippable?'Ahora no':'Cancelar'}</button>`:''}</div>`;
@@ -204,7 +204,7 @@ function promptCode(o={}){
       let r;
       if(admin){const ok=await isAdmin(c);r=ok?'ok':'bad'}
       else r=await verify(c);
-      if(r==='ok'){ls.set(admin?KA:KC,c);if(!admin){st.needCode=false;st.error='';emit();flush()}close(true)}
+      if(r==='ok'){if(o.keep===false){close(c);return}ls.set(admin?KA:KC,c);if(!admin){st.needCode=false;st.error='';emit();flush()}close(true)}
       else if(r==='net')err.textContent='Sin conexión. Inténtalo con cobertura.';
       else err.textContent='Código incorrecto.';
     }
@@ -220,6 +220,8 @@ window.addEventListener('online',()=>flush());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
 setInterval(()=>{if(!document.hidden)flush()},20000);
 
-window.Cloud={configured,getCode:()=>ls.get(KC),getAdmin:()=>ls.get(KA),clearAdmin:()=>ls.del(KA),clearCode:()=>ls.del(KC),
+async function epoch(){try{const v=await rpc('epoca_contador');return typeof v==='number'?v:parseInt(v,10)}catch(e){return null}}
+async function resetAll(code){try{await rpc('reiniciar_contadores',{p_admin:code});return 'ok'}catch(e){return isNet(e)?'net':'bad'}}
+window.Cloud={epoch,resetAll,configured,getCode:()=>ls.get(KC),getAdmin:()=>ls.get(KA),clearAdmin:()=>ls.del(KA),clearCode:()=>ls.del(KC),
   verify,isAdmin,promptCode,enqueue,flush,onState,pendingCount,list,hide,publicUrl,thumbPath};
 })();

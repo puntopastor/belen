@@ -1,5 +1,5 @@
 // Red primero, caché de respaldo. Solo toca archivos de la propia app.
-const CACHE = 'infamia-v3';
+const CACHE = 'infamia-v4';
 const FILES = ['./', './index.html', './galeria.html', './cloud.js', './config.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

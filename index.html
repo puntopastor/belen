@@ -189,9 +189,9 @@ const BRAND='BELÉN DE LA INFAMIA ’26';
 const EXPO_MS=3000;
 const DELAY_MS=2500;                     // filtro «retardo»: la foto real se hace 2,5 s después de pulsar                      // duración de la exposición larga (ms)
 
-/* ---------- elección al azar: 24,75 % cada uno de los 4 filtros · 1 % sin filtro ---------- */
+/* ---------- elección al azar: 23,75 % cada uno de los 4 filtros · 5 % sin filtro ---------- */
 function pickFilter(){
-  const r=Math.random()*100,q=24.75;
+  const r=Math.random()*100,q=23.75;
   return r<q?'sepia':r<2*q?'quim':r<3*q?'long':r<4*q?'delay':'none';
 }
 let forced=null;                         // solo para pruebas internas: no hay botón
@@ -386,7 +386,7 @@ let stream=null,facing='environment',busy=false;
 const video=$('video');
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
 async function startCam(){
-  stopCam();$('camErr').classList.add('hidden');
+  stopCam();torchBad=false;torchOk=false;$('camErr').classList.add('hidden');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camErr('Este navegador no permite abrir la cámara dentro de la app.');return}
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
@@ -435,22 +435,45 @@ async function applyFilter(f,src,real){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
 let curBlob=null,curName='';
+let shotId=0;
+async function renderBlob(f,src,real=true){
+  const out=await applyFilter(f,src,real);await stamp(out);return toBlob(out);
+}
+async function delayedShot(tok,fallback,fm){        // en segundo plano: espera, hace la foto real y la sube
+  try{
+    await sleep(DELAY_MS-(fm==='torch'?450:0));
+    if(fm==='torch')await flashStart('torch');
+    const ok=stream&&video.videoWidth&&!video.paused&&video.readyState>=2;
+    const src=ok?grabFrame():fallback;
+    if(fm==='torch')await flashEnd('torch');
+    const blob=await renderBlob('none',src);
+    if(Cloud.configured()){
+      const id=await Cloud.enqueue(blob,'delay');
+      if(tok===curShot){curBlob=blob;curId=id;paintSt()}
+    }
+  }catch(e){}
+  if(tok===shotId&&!$('res').classList.contains('hidden'))$('cam').classList.add('hidden');
+}
+let curShot=0;
 async function process(f,src,real){
   $('busy').classList.remove('hidden');await nextFrame();
   try{
     const out=await applyFilter(f,src,real);
     await stamp(out);
     const blob=await toBlob(out);
-    counts[f]++;present(blob,f,f==='none'&&!forced);
+    counts[f]++;shotId++;present(blob,f,f==='none'&&!forced);
   }finally{$('busy').classList.add('hidden')}
 }
 /* ---------- flash: linterna (Android, cámara trasera) o pantalla blanca (cámara frontal) ---------- */
-let flashOn=false;
+let flashOn=false,torchBad=false,torchTry=false,torchOk=false;
 const vtrack=()=>stream&&stream.getVideoTracks&&stream.getVideoTracks()[0];
 function flashMode(){
   if(facing==='user')return 'screen';
   const tr=vtrack();let caps={};try{caps=(tr&&tr.getCapabilities&&tr.getCapabilities())||{}}catch(e){}
-  return caps.torch?'torch':'none';
+  if(caps.torch)return 'torch';
+  // iPhone: Safari a veces no anuncia la linterna aunque la deje usar; se prueba al pulsar el botón
+  if(tr&&!torchBad&&(isIOS||torchTry))return 'torch';
+  return 'none';
 }
 function paintFlash(){
   const m=flashMode();
@@ -458,9 +481,19 @@ function paintFlash(){
   $('flashBtn').classList.toggle('off',m==='none');
   $('flashTxt').textContent=m==='none'?'⚡ FLASH no disponible':flashOn?'⚡ FLASH ACTIVADO':'⚡ FLASH';
 }
-$('flashBtn').onclick=()=>{
+async function probeTorch(){                     // enciende la linterna 0,7 s: si no da error, funciona
+  const tr=vtrack();if(!tr)return false;
+  try{await tr.applyConstraints({advanced:[{torch:true}]});await sleep(700);await tr.applyConstraints({advanced:[{torch:false}]});
+    torchOk=true;return true}catch(e){return false}
+}
+$('flashBtn').onclick=async()=>{
+  if(facing!=='user'&&flashMode()==='none'&&!torchBad&&vtrack()){torchTry=true}
+  if(facing!=='user'&&!flashOn&&!torchOk&&flashMode()==='torch'&&!(()=>{try{return vtrack().getCapabilities().torch}catch(e){return false}})()){
+    toast('Probando la linterna…',1200);
+    if(!await probeTorch()){torchBad=true;torchTry=false;paintFlash()}
+  }
   const m=flashMode();
-  if(m==='none'){toast(isIOS?'En iPhone la linterna no se puede usar desde una web. Con la cámara frontal 🔄 la pantalla hace de flash.':'Este móvil no deja usar la linterna desde la web. Prueba con la cámara frontal 🔄.',4200);return}
+  if(m==='none'){toast(isIOS?'Tu iPhone no deja usar la linterna desde la web. Con la cámara frontal 🔄 la pantalla hace de flash.':'Este móvil no deja usar la linterna desde la web. Prueba con la cámara frontal 🔄.',4200);return}
   flashOn=!flashOn;paintFlash();
   toast(flashOn?(m==='torch'?'Flash activado: se enciende la linterna al disparar':'Flash activado: la pantalla ilumina al disparar'):'Flash desactivado',2200);
 };
@@ -502,6 +535,41 @@ function choose(){                      // devuelve el filtro; gasta una foto si
 }
 paintNorm();
 
+/* ---------- modo organizador: reiniciar el contador «sin filtro» (no guarda el código ni cambia al usuario) ---------- */
+function setNormLeft(n){normLeft=n;normArmed=false;store.set(NK,String(n));paintNorm()}
+async function syncEpoch(){
+  if(!Cloud.configured())return;
+  const e=await Cloud.epoch();if(e===null)return;
+  const k='infamia_epoca',old=store.get(k);
+  if(old===null){store.set(k,String(e));return}
+  if(parseInt(old,10)!==e){store.set(k,String(e));setNormLeft(NORMALES);toast('El organizador ha reiniciado tus fotos sin filtro 🎉',3500)}
+}
+async function orgReset(){
+  if(!Cloud.configured()){toast('Sin conexión con la fiesta');return}
+  const code=await Cloud.promptCode({admin:true,cancel:true,keep:false,password:true,text:'Código de organizador. No se guarda en este móvil: quien lo usa sigue siendo un usuario normal.'});
+  if(!code)return;
+  const box=document.createElement('div');box.id='orgBox';
+  box.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:24px';
+  box.innerHTML='<div style="background:#151515;border:2px solid #ffe14a;padding:20px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center;color:#fff;font:inherit"><div style="font-size:18px">🔧 Reiniciar «sin filtro»</div><button id="orgThis" class="mode">Solo este móvil</button><button id="orgAll" class="mode">Todos los móviles</button><button id="orgNo" class="mode off">Cancelar</button></div>';
+  document.body.appendChild(box);
+  const done=()=>box.remove();
+  $('orgNo').onclick=done;
+  $('orgThis').onclick=()=>{setNormLeft(NORMALES);done();toast('Listo: este móvil vuelve a tener '+NORMALES+' fotos sin filtro',3500)};
+  $('orgAll').onclick=async()=>{
+    const r=await Cloud.resetAll(code);done();
+    if(r==='ok'){setNormLeft(NORMALES);const e=await Cloud.epoch();if(e!==null)store.set('infamia_epoca',String(e));toast('Listo: todos los móviles recuperan sus '+NORMALES+' fotos sin filtro al abrir la cámara',4500)}
+    else toast(r==='net'?'Sin conexión: inténtalo con cobertura':'No se pudo reiniciar (¿falta ejecutar el SQL de reinicio en Supabase?)',4500);
+  };
+}
+(function(){let t;const b=$('normBtn');
+  const start=()=>{t=setTimeout(()=>{t=null;b.dataset.lp='1';orgReset()},900)},end=()=>{clearTimeout(t)};
+  b.addEventListener('touchstart',start,{passive:true});b.addEventListener('touchend',end);b.addEventListener('touchmove',end);b.addEventListener('mousedown',start);b.addEventListener('mouseup',end);b.addEventListener('mouseleave',end);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  const orig=b.onclick;b.onclick=ev=>{if(b.dataset.lp){b.dataset.lp='';return}orig(ev)};
+})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncEpoch()});
+setTimeout(syncEpoch,1200);
+
 async function shoot(){
   if(busy)return;
   if(!stream||!video.videoWidth){toast('La cámara aún no está lista');return}
@@ -516,15 +584,14 @@ async function shoot(){
       src=await captureLong();$('expo').classList.add('hidden');
       await flashEnd(fm);
     }else if(f==='delay'){
-      // Parece una foto normal: se congela la imagen y suena el «clic», pero la foto real se hace 2,5 s después.
-      const fr=grabFrame(),fz=$('freeze');fz.width=fr.width;fz.height=fr.height;fz.getContext('2d').drawImage(fr,0,0);
-      fz.classList.remove('hidden');snapFx();$('busy').classList.remove('hidden');
+      // Se enseña una foto normal al instante; la que se guarda y se sube es la que se hace 2,5 s después.
+      const fr=grabFrame();snapFx();
       if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
-      const lead=fm!=='none'?(fm==='torch'?450:350):0;
-      await sleep(DELAY_MS-lead);
-      if(fm!=='none')await flashStart(fm);
-      src=(video.videoWidth&&!video.paused)?grabFrame():fr;
-      await flashEnd(fm);fz.classList.add('hidden');
+      const tok=++shotId;
+      const blob=await renderBlob('none',fr);
+      present(blob,'delay',false,{fake:true});
+      delayedShot(tok,fr,fm==='torch'?'torch':'none');
+      busy=false;$('shutter').disabled=false;return;
     }else{
       if(fm!=='none')await flashStart(fm);
       src=grabFrame();snapFx();
@@ -575,9 +642,9 @@ const HELP={
       'Para ver las fotos de todos, toca el botón <b>🖼️</b> de la cámara, abajo a la derecha.',
       'Toca una foto para verla grande y guardarla. Con <b>Seleccionar</b> puedes guardar varias de golpe, y con <b>Todas (ZIP)</b>, todas en un archivo.']},
     {t:'Botones de la cámara',c:'g',s:[
-      '<b>⚡ Flash</b>: con la cámara frontal 🔄, la pantalla se pone blanca y te ilumina al disparar. La linterna de atrás no se puede usar desde una web en iPhone.',
+      '<b>⚡ Flash</b>: con la cámara frontal 🔄, la pantalla se pone blanca y te ilumina al disparar. Con la cámara de atrás intenta encender la linterna (según la versión de iOS puede no dejar; si no, pone «no disponible»).',
       '<b>✨ Sin filtro</b>: activa este botón para que la próxima foto salga normal. Solo tienes <b>3 por móvil</b> y el número te dice cuántas quedan.',
-      'El resto de fotos salen con un filtro sorpresa. Hay uno que parece que hace la foto, pero la hace unos segundos después: ¡no te quedes quieto!']},
+      'El resto de fotos salen con un filtro sorpresa.']},
     {t:'Si algo falla',c:'m',note:1,s:[
       'La cámara no se abre: ve a <b>Ajustes → Safari → Cámara</b> (en iOS recientes, <b>Ajustes → Apps → Safari</b>) y elige «Preguntar» o «Permitir».',
       'No ves los cambios tras una actualización: cierra la app deslizándola hacia arriba y ábrela dos veces.']}
@@ -603,7 +670,7 @@ const HELP={
     {t:'Botones de la cámara',c:'g',s:[
       '<b>⚡ Flash</b>: con la cámara de atrás se enciende la linterna al disparar. Con la frontal 🔄, la pantalla se pone blanca y te ilumina. Si pone «no disponible», tu móvil no deja usarla desde la web.',
       '<b>✨ Sin filtro</b>: activa este botón para que la próxima foto salga normal. Solo tienes <b>3 por móvil</b> y el número te dice cuántas quedan.',
-      'El resto de fotos salen con un filtro sorpresa. Hay uno que parece que hace la foto, pero la hace unos segundos después: ¡no te quedes quieto!']},
+      'El resto de fotos salen con un filtro sorpresa.']},
     {t:'Si algo falla',c:'m',note:1,s:[
       'La cámara no se abre: en los <b>Ajustes</b> del móvil, entra en <b>Aplicaciones</b>, busca la app (o Chrome) → <b>Permisos → Cámara → Permitir</b>.',
       'No se guardan las fotos: en Chrome, <b>Ajustes → Configuración de sitios → Descargas automáticas</b> y permítelas.',
@@ -613,7 +680,8 @@ const HELP={
 let helpOS=/Android/i.test(navigator.userAgent)?'android':'ios';
 function renderHelp(){
   document.querySelectorAll('.tabs2 button').forEach(b=>b.classList.toggle('on',b.dataset.os===helpOS));
-  $('hbody').innerHTML=HELP[helpOS].map(sec=>`<h3><span class="sw" style="--rot:-1deg"><span class="scrap ${sec.c}">${sec.t}</span></span></h3><ol class="${sec.note?'note':''}">${sec.s.map(s=>`<li>${s}</li>`).join('')}</ol>`).join('');
+  $('hbody').innerHTML=HELP[helpOS].map(sec=>`<h3><span class="sw" style="--rot:-1deg"><span class="scrap ${sec.c}">${sec.t}</span></span></h3><ol class="${sec.note?'note':''}">${sec.s.map(s=>`<li>${s}</li>`).join('')}</ol>`).join('')+'<p style="text-align:center;opacity:.5;margin:18px 0 4px"><a href="#" id="orgLink" style="color:inherit">🔧 Soy organizador</a></p>';
+  const ol=$('orgLink');if(ol)ol.onclick=e=>{e.preventDefault();$('help').classList.add('hidden');orgReset()};
   $('hbody').scrollTop=0;
 }
 $('helpBtn').onclick=()=>{renderHelp();$('help').classList.remove('hidden')};
@@ -629,8 +697,8 @@ function download(blob,name){
   setTimeout(()=>URL.revokeObjectURL(a.href),15000);
 }
 let curId=null;
-function present(blob,f,lucky){
-  curBlob=blob;curId=null;
+function present(blob,f,lucky,o={}){
+  curBlob=blob;curId=null;curShot=shotId;
   const d=new Date(),p=n=>String(n).padStart(2,'0');
   curName=`belen-infamia-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${f}.jpg`;
   const img=$('out');if(img.dataset.u)URL.revokeObjectURL(img.dataset.u);
@@ -639,10 +707,11 @@ function present(blob,f,lucky){
   const F=FILTERS[f];
   $("tagRow").innerHTML="";
   $('hint').textContent='Para guardarla en tu móvil, ve a la galería 🖼️ de la cámara.';
-  $('cam').classList.add('hidden');$('res').classList.remove('hidden');
-  if(Cloud.configured()){$('cloudSt').textContent='☁ Subiendo a la galería…';Cloud.enqueue(blob,f).then(id=>{curId=id;paintSt()})}
+  if(!o.fake)$('cam').classList.add('hidden');       // con el retardo, la cámara sigue debajo para poder hacer la foto real
+  $('res').classList.remove('hidden');
+  if(Cloud.configured()){$('cloudSt').textContent='☁ Subiendo a la galería…';if(!o.fake)Cloud.enqueue(blob,f).then(id=>{curId=id;paintSt()})}
 }
-$('again').onclick=()=>{$('res').classList.add('hidden');$('cam').classList.remove('hidden');if(!stream)startCam()};
+$('again').onclick=()=>{$('res').classList.add('hidden');$('cam').classList.remove('hidden');if(!stream||!video.srcObject)startCam()};
 
 
 /* ---------- nube ---------- */
