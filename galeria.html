@@ -69,6 +69,7 @@ main{padding:6px 10px calc(env(safe-area-inset-bottom) + 96px)}
     <span class="sp"></span>
     <button id="selTop" aria-label="Elegir fotos"><span class="sw" style="--rot:-1.5deg"><span class="scrap y t3">☑ Elegir fotos</span></span></button>
     <button id="admBtn" aria-label="Modo organizador"><span class="sw" style="--rot:2deg"><span class="scrap m t3">🔧</span></span></button>
+    <button id="rstBtn" class="hidden" aria-label="Reiniciar sin filtro de todos" style="margin-left:6px;padding:6px 10px;background:#ffe14a;color:#000;border:0;font:inherit;font-size:13px">🔄 Reiniciar «sin filtro» (todos)</button>
   </div>
   <div class="row">
     <span class="sw" style="--rot:-1.5deg"><span class="scrap y t1">Galería</span></span>
@@ -164,6 +165,11 @@ async function load(first){
     const r=$('retry');if(r)r.onclick=()=>load(true);
   }
 }
+$('rstBtn').onclick=async()=>{
+  if(!confirm('¿Reiniciar las fotos «sin filtro» de TODOS los móviles? Recuperarán sus 3.'))return;
+  const r=await Cloud.resetAll(Cloud.getAdmin());
+  toast(r==='ok'?'Listo: todos los móviles recuperan sus fotos sin filtro al abrir la cámara':r==='net'?'Sin conexión':'No se pudo (¿falta ejecutar el SQL en Supabase?)',4500);
+};
 async function ask(){while(!Cloud.getCode()){await Cloud.promptCode({})}}
 
 /* ---------- visor ---------- */
@@ -253,9 +259,9 @@ $('zipBtn').onclick=async()=>{
 
 /* ---------- organizador ---------- */
 $('admBtn').onclick=async()=>{
-  if(admin){admin=false;Cloud.clearAdmin();sig='';render();toast('Modo organizador desactivado');return}
+  if(admin){admin=false;$('rstBtn').classList.add('hidden');Cloud.clearAdmin();sig='';render();toast('Modo organizador desactivado');return}
   const ok=await Cloud.promptCode({admin:true,cancel:true});
-  if(ok){admin=true;sig='';render();toast('Modo organizador: toca la ✕ roja para quitar una foto',3500)}
+  if(ok){admin=true;$('rstBtn').classList.remove('hidden');sig='';render();toast('Modo organizador: toca la ✕ roja para quitar una foto',3500)}
 };
 
 /* ---------- arranque ---------- */
