@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Belén de La Infamia</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0c0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Infamia">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--y:#ffe733;--r:#e5241d;--m:#ff2bd6;--c:#2ae8f4;--g:#2bff3c;--k:#0c0c0c;
+  --tw:'Special Elite','American Typewriter','Courier New',Courier,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--k);color:#fff;font-family:var(--tw);overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+.view{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--k)}
+
+/* recortes de papel */
+.sw{display:inline-block;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.85));transform:rotate(var(--rot,0deg));margin:2px 3px}
+.scrap{display:block;padding:.14em .5em .2em;color:#0c0c0c;font-family:var(--tw);line-height:1.05;-webkit-text-stroke:.6px #0c0c0c;
+  clip-path:polygon(0 8%,3% 0,12% 6%,24% 1%,38% 7%,52% 0,66% 6%,80% 1%,93% 7%,100% 2%,99% 40%,100% 72%,97% 100%,84% 93%,70% 100%,55% 94%,40% 100%,25% 93%,10% 100%,2% 94%,0 72%,1% 38%)}
+.y{background:var(--y)}.r{background:var(--r)}.m{background:var(--m)}.c{background:var(--c)}.g{background:var(--g)}
+.w{background:#f4efe2}
+
+/* cámara */
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#video.mirror{transform:scaleX(-1)}
+.head{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;z-index:3}
+.head .l{display:flex;flex-wrap:wrap;align-items:center}
+.t1{font-size:clamp(19px,5.8vw,28px)}
+.t2{font-size:clamp(15px,4.7vw,21px)}
+.t3{font-size:clamp(11px,3.4vw,14px);font-weight:700}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:34px 14px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,rgba(0,0,0,.78) 45%);z-index:3}
+.ctl{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.side{width:58px;height:58px;border-radius:14px;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.4);font-size:24px;display:grid;place-items:center;padding:0}
+.modes{display:flex;justify-content:center;gap:10px;margin:0 0 16px;flex-wrap:wrap}
+.mode{padding:9px 14px;border:2px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(0,0,0,.5);font-size:15px;color:#fff;line-height:1;white-space:nowrap}
+.mode.on{background:var(--y);color:#0c0c0c;border-color:#000;box-shadow:3px 3px 0 #000}
+.mode.off{opacity:.45}
+.mode b{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--m);color:#0c0c0c;font-size:13px;margin-left:4px;padding:0 4px}
+#sflash{position:absolute;inset:0;z-index:2;background:#fff;opacity:.97}
+#snap{position:absolute;inset:0;z-index:8;background:#fff;opacity:0;pointer-events:none}
+#snap.go{animation:snp .22s ease-out}
+@keyframes snp{0%{opacity:.85}100%{opacity:0}}
+#freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:#000}
+a.side{text-decoration:none;position:relative;color:inherit}
+#galBadge{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--m);color:#0c0c0c;font-size:13px;display:grid;place-items:center;padding:0 5px;border:2px solid #000}
+#cloudSt{text-align:center;font-size:14px;min-height:22px;color:var(--c);margin:0 12px 4px}
+.shutter{width:86px;height:86px;border-radius:50%;background:var(--r);border:6px solid var(--y);box-shadow:0 0 0 3px #000,4px 5px 0 3px #000;padding:0;position:relative;transition:transform .08s}
+.shutter::after{content:"";position:absolute;inset:9px;border-radius:50%;border:3px dashed rgba(0,0,0,.45)}
+.shutter:active{transform:scale(.93) rotate(-4deg)}
+.shutter:disabled{opacity:.55}
+#out{-webkit-touch-callout:default}
+#helpBtn{position:fixed;z-index:9;top:calc(env(safe-area-inset-top) + 8px);right:10px;width:46px;height:46px;border:0;padding:0;background:var(--y);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.85));
+  clip-path:polygon(0 8%,10% 0,35% 5%,60% 0,85% 5%,100% 0,100% 40%,98% 70%,100% 100%,70% 95%,45% 100%,20% 95%,0 100%,2% 60%)}
+#helpBtn i{display:block;width:24px;height:3.5px;background:#0c0c0c;border-radius:2px}
+#help{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;background:
+  radial-gradient(circle at 15% 10%,rgba(255,43,214,.18),transparent 45%),radial-gradient(circle at 90% 90%,rgba(42,232,244,.15),transparent 45%),var(--k)}
+.hhead{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 14px 6px}
+.hhead .scrap{font-size:22px}
+#helpClose{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:none;font-size:20px;padding:0}
+.tabs2{display:flex;gap:10px;padding:8px 14px}
+.tabs2 button{flex:1;padding:11px 6px;border:3px solid #fff;border-radius:6px;background:none;font-size:18px;color:#fff}
+.tabs2 button.on{background:var(--y);border-color:var(--y);color:#0c0c0c;box-shadow:3px 3px 0 #000}
+.hbody{flex:1;overflow:auto;padding:6px 16px calc(env(safe-area-inset-bottom) + 30px);-webkit-overflow-scrolling:touch}
+.hbody h3{margin:20px 0 10px}
+.hbody h3 .scrap{font-size:17px;display:inline-block}
+.hbody ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.hbody li{counter-increment:s;position:relative;padding:0 0 12px 40px;font-size:15px;line-height:1.5;color:#f4efe2}
+.hbody li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--m);color:#0c0c0c;font-weight:700;display:grid;place-items:center;font-size:15px}
+.hbody li b{color:var(--y)}
+.hbody .note li::before{content:"!";background:var(--c)}
+#hint{text-align:center;font-size:12px;color:#d8d2c2;padding:0 16px 2px;min-height:16px}
+
+/* exposición */
+#expo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;pointer-events:none;background:rgba(0,0,0,.18)}
+#expo .scrap{font-size:clamp(17px,5.4vw,26px);text-align:center}
+.bar{width:min(70vw,300px);height:14px;margin-top:16px;background:rgba(0,0,0,.6);border:3px solid #fff;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--y)}
+#busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:7;background:rgba(0,0,0,.55)}
+#busy .scrap{font-size:clamp(22px,7vw,32px);animation:bl .7s steps(2) infinite}
+@keyframes bl{50%{opacity:.35}}
+
+#camErr{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center;background:var(--k)}
+#camErr p{margin:0;line-height:1.45;max-width:320px}
+.big{border:0;background:none;padding:0}
+.big .scrap{font-size:18px;padding:.5em 1.1em}
+
+/* resultado */
+#res{align-items:center;justify-content:flex-start;background:
+  radial-gradient(circle at 20% 15%,rgba(255,43,214,.16),transparent 45%),radial-gradient(circle at 85% 80%,rgba(42,232,244,.14),transparent 45%),var(--k)}
+#res .head{position:static;padding-bottom:0;width:100%}
+.stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:10px 14px}
+#out{max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.7);border:0}
+#out.dev{animation:dev 1.8s ease-out}
+@keyframes dev{0%{filter:brightness(2.8) blur(26px) sepia(1);opacity:.15}60%{filter:brightness(1.3) blur(6px) sepia(.5);opacity:.9}100%{filter:none;opacity:1}}
+#tagRow{display:none}
+#tagRow .scrap{font-size:15px}
+.acts{display:flex;gap:14px;justify-content:center;padding:10px 14px calc(env(safe-area-inset-bottom) + 16px)}
+.acts button{background:none;border:0;padding:0}
+.acts .scrap{font-size:19px;padding:.55em 1.2em}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 170px);transform:translateX(-50%);background:#f4efe2;color:#0c0c0c;padding:9px 14px;border-radius:4px;font-size:14px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none;max-width:88vw;text-align:center;box-shadow:3px 3px 0 #000}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div id="cam" class="view">
+  <video id="video" playsinline muted autoplay></video>
+
+  <div class="head">
+    <div class="l"><span class="sw" style="--rot:-3deg"><span class="scrap y t1">Tradicional</span></span><span class="sw" style="--rot:2deg"><span class="scrap r t1">quedada</span></span></div>
+    <div class="l"><span class="sw" style="--rot:1.5deg"><span class="scrap y t2">del</span></span><span class="sw" style="--rot:-2deg"><span class="scrap r t2">Belén</span></span><span class="sw" style="--rot:1deg"><span class="scrap y t2">de La Infamia</span></span></div>
+    <div class="l"><span class="sw" style="--rot:-1.5deg"><span class="scrap m t3">19 DE DICIEMBRE DE 2026</span></span></div>
+  </div>
+
+  <canvas id="freeze" class="hidden"></canvas>
+  <div id="sflash" class="hidden"></div>
+  <div id="snap"></div>
+  <div id="expo" class="hidden"><span class="sw" style="--rot:-2deg"><span class="scrap m">EXPONIENDO 3 s…<br>¡MUEVE EL MÓVIL SUAVE!</span></span><div class="bar"><i id="expoBar"></i></div></div>
+  <button id="helpBtn" aria-label="Ayuda: cómo instalar y guardar las fotos"><i></i><i></i><i></i></button>
+<div id="help" class="hidden">
+  <div class="hhead"><span class="sw" style="--rot:-2deg"><span class="scrap y">Cómo usarla</span></span><button id="helpClose" aria-label="Cerrar">✕</button></div>
+  <div class="tabs2"><button data-os="ios">🍎 iPhone</button><button data-os="android">🤖 Android</button></div>
+  <div class="hbody" id="hbody"></div>
+</div>
+<div id="busy" class="hidden"><span class="sw" style="--rot:-2deg"><span class="scrap g">REVELANDO…</span></span></div>
+
+  <div id="camErr" class="hidden">
+    <span class="sw" style="--rot:-2deg"><span class="scrap r t1">¡Sin cámara!</span></span>
+    <p id="camErrMsg">No se pudo abrir la cámara.</p>
+    <button class="big" id="sysCam"><span class="sw"><span class="scrap y">Usar la cámara del móvil</span></span></button>
+    <button class="big" id="retryCam"><span class="sw"><span class="scrap c">Reintentar</span></span></button>
+  </div>
+
+  <div class="bottom">
+    <div class="modes">
+      <button class="mode" id="flashBtn" aria-label="Flash"><span id="flashTxt">⚡ FLASH</span></button>
+      <button class="mode" id="normBtn" aria-label="Foto sin filtro"><span id="normTxt"></span></button>
+    </div>
+    <div class="ctl">
+      <button class="side" id="flip" aria-label="Girar cámara">🔄</button>
+      <button class="shutter" id="shutter" aria-label="Hacer foto"></button>
+      <a class="side" id="galBtn" href="galeria.html" aria-label="Ver la galería">🖼️<b id="galBadge" class="hidden"></b></a>
+    </div>
+  </div>
+</div>
+
+<div id="res" class="view hidden">
+  <div class="head">
+    <div class="l"><span class="sw" style="--rot:-2deg"><span class="scrap y t2">Belén de La Infamia</span></span></div>
+  </div>
+  <div class="stage"><img id="out" alt="Tu foto"></div>
+  <div id="tagRow"></div>
+  <div id="cloudSt"></div>
+  <div id="hint"></div>
+  <div class="acts">
+    <button id="again"><span class="sw" style="--rot:-2deg"><span class="scrap c">📷 Otra</span></span></button>
+    <button id="save"><span class="sw" style="--rot:2deg"><span class="scrap g">⬇ Guardar</span></span></button>
+  </div>
+</div>
+
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const MAXPX=2048;                       // lado mayor máximo al procesar
+const FILTERS={
+  sepia:{name:'SEPIA CON GRANO',color:'y',stamp:'Sepia'},
+  quim:{name:'REVELADO QUÍMICO',color:'m',stamp:'Revelado químico'},
+  long:{name:'VELO · BLANCO Y NEGRO',color:'c',stamp:''},
+  delay:{name:'RETARDO',color:'g',stamp:''},
+  none:{name:'SIN FILTRO',color:'w',stamp:'Sin filtro'}
+};
+const BRAND='BELÉN DE LA INFAMIA ’26';
+const EXPO_MS=3000;
+const DELAY_MS=2500;                     // filtro «retardo»: la foto real se hace 2,5 s después de pulsar                      // duración de la exposición larga (ms)
+
+/* ---------- elección al azar: 24,75 % cada uno de los 4 filtros · 1 % sin filtro ---------- */
+function pickFilter(){
+  const r=Math.random()*100,q=24.75;
+  return r<q?'sepia':r<2*q?'quim':r<3*q?'long':r<4*q?'delay':'none';
+}
+let forced=null;                         // solo para pruebas internas: no hay botón
+const counts={sepia:0,quim:0,long:0,delay:0,none:0};
+
+/* ---------- utilidades ---------- */
+let toastT;
+function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),ms)}
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const fit=(w,h)=>{const k=Math.min(1,MAXPX/Math.max(w,h));return[Math.round(w*k),Math.round(h*k)]};
+const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function prng(){let s=(Math.random()*4294967296)>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296}}
+
+/* ---------- desenfoque gaussiano (3 pasadas de caja, sin depender de ctx.filter) ---------- */
+function boxesForGauss(sigma,n){
+  const wi=Math.sqrt(12*sigma*sigma/n+1);let wl=Math.floor(wi);if(wl%2===0)wl--;
+  const wu=wl+2,m=Math.round((12*sigma*sigma-n*wl*wl-4*n*wl-3*n)/(-4*wl-4));
+  return Array.from({length:n},(_,i)=>i<m?wl:wu);
+}
+function blurPass(src,dst,w,h,r,horiz){
+  const len=horiz?w:h,outer=horiz?h:w,stride=horiz?4:w*4,ostride=horiz?w*4:4,iarr=1/(r+r+1);
+  for(let o=0;o<outer;o++){
+    const base=o*ostride;
+    for(let c=0;c<3;c++){
+      let ti=base+c,li=ti,ri=ti+r*stride;
+      const fv=src[ti],lv=src[ti+(len-1)*stride];
+      let val=(r+1)*fv;
+      for(let j=0;j<r;j++)val+=src[ti+Math.min(j,len-1)*stride];
+      for(let j=0;j<=r;j++){val+=src[ri]-fv;dst[ti]=Math.round(val*iarr);ri+=stride;ti+=stride}
+      for(let j=r+1;j<len-r;j++){val+=src[ri]-src[li];dst[ti]=Math.round(val*iarr);li+=stride;ri+=stride;ti+=stride}
+      for(let j=len-r;j<len;j++){val+=lv-src[li];dst[ti]=Math.round(val*iarr);li+=stride;ti+=stride}
+    }
+  }
+}
+function gaussBlur(im,sigma){
+  const w=im.width,h=im.height,a=im.data,b=new Uint8ClampedArray(a.length);
+  const maxR=Math.floor(Math.min(w,h)/2)-1;
+  for(const size of boxesForGauss(Math.max(.8,sigma),3)){
+    const r=Math.max(1,Math.min(maxR,(size-1)>>1));
+    blurPass(a,b,w,h,r,true);blurPass(b,a,w,h,r,false);
+  }
+  for(let i=3;i<a.length;i+=4)a[i]=255;
+  return im;
+}
+function bloom(x,w,h,sigmaFrac,alpha,tint){
+  const sw=Math.max(80,w>>1),sh=Math.max(60,Math.round(h*sw/w));
+  const s=mk(sw,sh),sx=s.getContext('2d');sx.drawImage(x.canvas,0,0,sw,sh);
+  const im=gaussBlur(sx.getImageData(0,0,sw,sh),sw*sigmaFrac);sx.putImageData(im,0,0);
+  if(tint){sx.globalCompositeOperation='multiply';sx.fillStyle=tint;sx.fillRect(0,0,sw,sh)}
+  x.save();x.globalCompositeOperation='screen';x.globalAlpha=alpha;x.drawImage(s,0,0,w,h);x.restore();
+}
+function vignette(x,w,h,edge,inner){
+  const g=x.createRadialGradient(w/2,h/2,Math.min(w,h)*inner*.5,w/2,h/2,Math.hypot(w,h)/2);
+  g.addColorStop(0,'#fff');g.addColorStop(1,edge);
+  x.save();x.globalCompositeOperation='multiply';x.fillStyle=g;x.fillRect(0,0,w,h);x.restore();
+}
+
+/* ---------- filtro 1: sepia con grano sutil ---------- */
+function fSepia(src){
+  const w=src.width,h=src.height,c=mk(w,h),x=c.getContext('2d');x.drawImage(src,0,0);
+  const im=x.getImageData(0,0,w,h),d=im.data,rnd=prng(),GR=11;
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2];
+    let R=.393*r+.769*g+.189*b,G=.349*r+.686*g+.168*b,B=.272*r+.534*g+.131*b;
+    R=R*.9+r*.1;G=G*.9+g*.1;B=B*.9+b*.1;
+    const l=(r*.299+g*.587+b*.114)/255;
+    const n=(rnd()+rnd()+rnd()-1.5)*GR*(.55+.9*(1-Math.abs(l-.5)*2));
+    d[i]=R*.96+8+n;d[i+1]=G*.96+7+n;d[i+2]=B*.96+5+n;
+  }
+  x.putImageData(im,0,0);
+  vignette(x,w,h,'#c4a77d',.6);
+  return c;
+}
+
+/* ---------- filtro 2: revelado químico años 60-70 (color desvaído; no monocromo) ---------- */
+function fQuim(src){
+  const w=src.width,h=src.height,c=mk(w,h),x=c.getContext('2d');x.drawImage(src,0,0);
+  const im=x.getImageData(0,0,w,h),d=im.data,rnd=prng();
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;
+    const l=.299*r+.587*g+.114*b;
+    r=l+(r-l)*1.12;g=l+(g-l)*1.12;b=l+(b-l)*1.12;          // conserva (y realza) el color: nada de marrón monocromo
+    const sh=(1-l)*(1-l),hi=l*l,mid=4*l*(1-l);
+    r+=-.05*sh+.035*hi;                                    // sombras azul-verdosas, luces cremosas
+    g+=.035*sh-.012*hi-.02*mid;                            // medios con un punto magenta
+    b+=.075*sh-.055*hi;
+    r=r*.9+.04;g=g*.9+.035;b=b*.9+.06;                     // negros levantados y azulados: tinte de papel desvaído
+    const n=(rnd()+rnd()+rnd()-1.5)*.07;                   // grano medio, algo coloreado
+    d[i]=(r+n+(rnd()-.5)*.02)*255;d[i+1]=(g+n+(rnd()-.5)*.02)*255;d[i+2]=(b+n+(rnd()-.5)*.02)*255;
+  }
+  x.putImageData(im,0,0);
+  bloom(x,w,h,.012,.26,'#ffc9a0');                         // halo suave en las luces
+  vignette(x,w,h,'#4a3a4a',.35);
+  lightLeak(x,w,h);stains(x,w,h);dust(x,w,h);
+  return border(c);
+}
+function lightLeak(x,w,h){
+  const side=Math.floor(Math.random()*4),t=Math.random();
+  const cx=side===0?-.05*w:side===1?1.05*w:t*w,cy=side===2?-.05*h:side===3?1.05*h:t*h;
+  const R=Math.max(w,h)*(.38+Math.random()*.2),g=x.createRadialGradient(cx,cy,0,cx,cy,R);
+  g.addColorStop(0,'rgba(255,110,60,.5)');g.addColorStop(.5,'rgba(255,50,120,.2)');g.addColorStop(1,'rgba(255,50,120,0)');
+  x.save();x.globalCompositeOperation='screen';x.fillStyle=g;x.fillRect(0,0,w,h);x.restore();
+}
+function stains(x,w,h){
+  x.save();x.globalCompositeOperation='multiply';
+  for(let k=0;k<3;k++){
+    const cx=Math.random()*w,cy=Math.random()*h,R=Math.max(w,h)*(.12+Math.random()*.22),g=x.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,'rgba(205,160,90,.12)');g.addColorStop(1,'rgba(205,160,90,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
+  }
+  x.restore();
+}
+function dust(x,w,h){                                      // polvo y un arañazo, ahora mucho más sutiles
+  const u=Math.max(1,w/900);x.save();
+  for(let i=0;i<20;i++){
+    const white=Math.random()<.7,a=.15+Math.random()*.3;
+    x.fillStyle=white?`rgba(255,250,235,${a})`:`rgba(25,12,0,${a})`;
+    x.beginPath();x.ellipse(Math.random()*w,Math.random()*h,(.5+Math.random()*1.6)*u,(.5+Math.random()*1.6)*u,Math.random()*3,0,6.283);x.fill();
+  }
+  x.strokeStyle='rgba(255,250,235,.08)';x.lineWidth=u*.6;
+  let px=Math.random()*w;x.beginPath();x.moveTo(px,0);for(let y=0;y<=h;y+=h/12){px+=(Math.random()-.5)*u*3;x.lineTo(px,y)}x.stroke();
+  x.restore();
+}
+function border(src){                                      // marco tipo Polaroid: más ancho abajo para el pie de foto
+  const w=src.width,h=src.height,b=Math.round(Math.min(w,h)*.05),bb=Math.round(b*2.7),W=w+2*b,H=h+b+bb;
+  const c=mk(W,H),x=c.getContext('2d');
+  x.fillStyle='#efe5cf';x.fillRect(0,0,W,H);
+  const im=x.getImageData(0,0,W,H),d=im.data,rnd=prng();
+  for(let i=0;i<d.length;i+=4){const n=(rnd()-.5)*10;d[i]+=n;d[i+1]+=n;d[i+2]+=n*.9}
+  x.putImageData(im,0,0);
+  const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.hypot(W,H)/2);
+  g.addColorStop(0,'#fff');g.addColorStop(1,'#d9c7a0');
+  x.save();x.globalCompositeOperation='multiply';x.fillStyle=g;x.fillRect(0,0,W,H);x.restore();
+  x.drawImage(src,b,b);
+  x.strokeStyle='rgba(60,40,10,.35)';x.lineWidth=Math.max(1,b*.04);x.strokeRect(b,b,w,h);
+  c.cap={y:b+h,h:bb};
+  return c;
+}
+
+/* ---------- filtro 3: velo. La exposición larga real se hace en captureLong; esto es solo el respaldo sin vídeo ---------- */
+function fVeilStill(src){            // barrido suave y lineal de la cámara (no es un desenfoque gaussiano)
+  const w=src.width,h=src.height,c=mk(w,h),x=c.getContext('2d');
+  const N=28,a=Math.random()*Math.PI,span=w*.035,K=1.08;
+  for(let i=0;i<N;i++){
+    const t=i/(N-1)-.5,ox=Math.cos(a)*span*t*2+Math.sin(t*Math.PI*2)*span*.12,oy=Math.sin(a)*span*t*2*.7;
+    x.globalAlpha=1/(i+1);
+    x.drawImage(src,(w-w*K)/2+ox,(h-h*K)/2+oy,w*K,h*K);
+  }
+  x.globalAlpha=1;return c;
+}
+
+/* ---------- velo: blanco y negro con sobreexposición ---------- */
+function bwOver(c){
+  const w=c.width,h=c.height,x=c.getContext('2d'),im=x.getImageData(0,0,w,h),d=im.data;
+  for(let i=0;i<d.length;i+=4){
+    let l=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255*1.5;          // +~0,6 EV de sobreexposición
+    if(l>.7)l=.7+.3*(1-Math.exp(-(l-.7)/.3));                     // hombro suave: las luces se queman sin cortarse en seco
+    const v=Math.min(255,l*255);d[i]=d[i+1]=d[i+2]=v;
+  }
+  x.putImageData(im,0,0);return c;
+}
+
+/* ---------- etiqueta pequeña en cada foto: solo el nombre de la fiesta ---------- */
+async function stamp(c){
+  try{await Promise.race([document.fonts.load('20px "Special Elite"'),new Promise(r=>setTimeout(r,1200))])}catch(e){}
+  const x=c.getContext('2d'),W=c.width,H=c.height;
+  const FONT='"Special Elite","American Typewriter","Courier New",monospace';
+  x.save();x.textBaseline='alphabetic';
+  if(c.cap){                                               // dentro del marco, como un pie de foto escrito a máquina
+    const fs=Math.max(16,Math.round(c.cap.h*.25));
+    x.textAlign='center';x.fillStyle='rgba(60,44,24,.95)';x.font=`${fs}px ${FONT}`;
+    x.fillText(BRAND,W/2,c.cap.y+c.cap.h*.58);
+  }else{                                                   // pegatina de papel abajo a la derecha: legible sobre cualquier fondo
+    const fs=Math.max(14,Math.round(Math.min(W,H)*.03)),m=Math.round(fs*.9),px=fs*.55,py=fs*.4;
+    x.font=`${fs}px ${FONT}`;const bw=x.measureText(BRAND).width+px*2,y1=py+fs*.82,bh=py*1.9+fs*.95;
+    const jit=()=>(Math.random()-.5)*fs*.12,pts=[];
+    for(let k=0;k<=5;k++)pts.push([bw*k/5+jit(),jit()]);
+    pts.push([bw+jit(),bh*.5+jit()]);
+    for(let k=5;k>=0;k--)pts.push([bw*k/5+jit(),bh+jit()]);
+    pts.push([jit(),bh*.5+jit()]);
+    x.translate(W-m-bw,H-m-bh);x.translate(bw/2,bh/2);x.rotate(-.03);x.translate(-bw/2,-bh/2);
+    const path=()=>{x.beginPath();pts.forEach(([a,b],k)=>k?x.lineTo(a,b):x.moveTo(a,b));x.closePath()};
+    x.save();x.translate(fs*.1,fs*.1);path();x.fillStyle='rgba(0,0,0,.8)';x.fill();x.restore();   // sombra dura
+    path();x.fillStyle='#ffe733';x.fill();
+    x.textAlign='left';x.fillStyle='#0c0c0c';x.strokeStyle='#0c0c0c';x.lineWidth=fs*.025;
+    x.fillText(BRAND,px,y1);x.strokeText(BRAND,px,y1);
+  }
+  x.restore();
+}
+
+/* ---------- cámara ---------- */
+let stream=null,facing='environment',busy=false;
+const video=$('video');
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
+async function startCam(){
+  stopCam();$('camErr').classList.add('hidden');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camErr('Este navegador no permite abrir la cámara dentro de la app.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    video.srcObject=stream;video.classList.toggle('mirror',facing==='user');await video.play().catch(()=>{});paintFlash();
+  }catch(e){camErr(e&&e.name==='NotAllowedError'?'Has bloqueado la cámara. Actívala en los ajustes del navegador o usa el botón de abajo.':'No se pudo abrir la cámara.')}
+}
+function camErr(m){paintFlash();$('camErrMsg').textContent=m;$('camErr').classList.remove('hidden')}
+$('retryCam').onclick=startCam;
+$('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';startCam()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();else if(!$('cam').classList.contains('hidden'))startCam()});
+
+function drawVideo(x,w,h){
+  x.setTransform(1,0,0,1,0,0);
+  if(facing==='user'){x.translate(w,0);x.scale(-1,1)}       // la foto coincide con lo que ves en pantalla
+  x.drawImage(video,0,0,w,h);
+  x.setTransform(1,0,0,1,0,0);
+}
+function grabFrame(){
+  const [w,h]=fit(video.videoWidth,video.videoHeight),c=mk(w,h);drawVideo(c.getContext('2d'),w,h);return c;
+}
+function captureLong(){            // media de ~90 fotogramas durante EXPO_MS = exposición larga real (efecto velo)
+  const [w,h]=fit(video.videoWidth,video.videoHeight);
+  const master=mk(w,h),mx=master.getContext('2d'),grp=mk(w,h),gx=grp.getContext('2d');
+  const PER=9,STEP=33;let gk=0,total=0;                    // promedio en dos niveles: así no se pierde precisión con tantos fotogramas
+  const flush=()=>{if(!gk)return;mx.globalAlpha=gk/(total+gk);mx.drawImage(grp,0,0);mx.globalAlpha=1;total+=gk;gk=0};
+  return new Promise(res=>{
+    const t0=performance.now();let next=t0;
+    (function tick(t){
+      const p=Math.min(1,(t-t0)/EXPO_MS);$('expoBar').style.width=(p*100)+'%';
+      if(p>=1){flush();res(master);return}
+      if(t>=next){gx.globalAlpha=gk?1/(gk+1):1;drawVideo(gx,w,h);gx.globalAlpha=1;gk++;next+=STEP;if(gk>=PER)flush()}
+      requestAnimationFrame(tick);
+    })(t0);
+  });
+}
+
+/* ---------- flujo de disparo ---------- */
+async function applyFilter(f,src,real){
+  switch(f){
+    case 'sepia':return fSepia(src);
+    case 'quim':return fQuim(src);
+    case 'long':return bwOver(real?src:fVeilStill(src));
+    default:return src;
+  }
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+let curBlob=null,curName='';
+async function process(f,src,real){
+  $('busy').classList.remove('hidden');await nextFrame();
+  try{
+    const out=await applyFilter(f,src,real);
+    await stamp(out);
+    const blob=await toBlob(out);
+    counts[f]++;present(blob,f,f==='none'&&!forced);
+  }finally{$('busy').classList.add('hidden')}
+}
+/* ---------- flash: linterna (Android, cámara trasera) o pantalla blanca (cámara frontal) ---------- */
+let flashOn=false;
+const vtrack=()=>stream&&stream.getVideoTracks&&stream.getVideoTracks()[0];
+function flashMode(){
+  if(facing==='user')return 'screen';
+  const tr=vtrack();let caps={};try{caps=(tr&&tr.getCapabilities&&tr.getCapabilities())||{}}catch(e){}
+  return caps.torch?'torch':'none';
+}
+function paintFlash(){
+  const m=flashMode();
+  $('flashBtn').classList.toggle('on',flashOn&&m!=='none');
+  $('flashBtn').classList.toggle('off',m==='none');
+  $('flashTxt').textContent=m==='none'?'⚡ FLASH no disponible':flashOn?'⚡ FLASH ACTIVADO':'⚡ FLASH';
+}
+$('flashBtn').onclick=()=>{
+  const m=flashMode();
+  if(m==='none'){toast(isIOS?'En iPhone la linterna no se puede usar desde una web. Con la cámara frontal 🔄 la pantalla hace de flash.':'Este móvil no deja usar la linterna desde la web. Prueba con la cámara frontal 🔄.',4200);return}
+  flashOn=!flashOn;paintFlash();
+  toast(flashOn?(m==='torch'?'Flash activado: se enciende la linterna al disparar':'Flash activado: la pantalla ilumina al disparar'):'Flash desactivado',2200);
+};
+async function flashStart(m){
+  if(m==='torch'){try{await vtrack().applyConstraints({advanced:[{torch:true}]})}catch(e){}}
+  else if(m==='screen'){$('sflash').classList.remove('hidden')}
+  await sleep(m==='torch'?450:350);                       // tiempo para que la cámara ajuste la exposición
+}
+async function flashEnd(m){
+  if(m==='torch'){try{await vtrack().applyConstraints({advanced:[{torch:false}]})}catch(e){}}
+  else if(m==='screen'){$('sflash').classList.add('hidden')}
+}
+const snapFx=()=>{const s=$('snap');s.classList.remove('go');void s.offsetWidth;s.classList.add('go')};
+
+/* ---------- fotos «sin filtro»: 3 por móvil, con cuenta atrás ---------- */
+const NK='infamia_normales',NORMALES=3;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let normLeft=NORMALES,normArmed=false;
+if(/[?&]reset=1/.test(location.search))store.set(NK,String(NORMALES));
+{const v=parseInt(store.get(NK),10);normLeft=Number.isFinite(v)?Math.max(0,Math.min(NORMALES,v)):NORMALES}
+function paintNorm(){
+  const b=$('normBtn');
+  b.classList.toggle('on',normArmed&&normLeft>0);b.classList.toggle('off',normLeft<=0);
+  $('normTxt').innerHTML=(normArmed&&normLeft>0?'✨ SIN FILTRO ✓ ':'✨ SIN FILTRO ')+'<b>'+normLeft+'</b>';
+}
+$('normBtn').onclick=()=>{
+  if(normLeft<=0){toast('Ya has usado tus '+NORMALES+' fotos sin filtro',3000);return}
+  normArmed=!normArmed;paintNorm();
+  toast(normArmed?`La próxima foto saldrá SIN FILTRO (te quedan ${normLeft})`:'Vuelve el filtro sorpresa',2600);
+};
+function choose(){                      // devuelve el filtro; gasta una foto sin filtro si el modo está activado
+  if(forced)return forced;
+  if(normArmed&&normLeft>0){
+    normLeft--;normArmed=false;store.set(NK,String(normLeft));paintNorm();
+    setTimeout(()=>toast(normLeft>0?`Te quedan ${normLeft} foto${normLeft===1?'':'s'} sin filtro`:'Era tu última foto sin filtro',2800),400);
+    return 'none';
+  }
+  return pickFilter();
+}
+paintNorm();
+
+async function shoot(){
+  if(busy)return;
+  if(!stream||!video.videoWidth){toast('La cámara aún no está lista');return}
+  busy=true;$('shutter').disabled=true;
+  const f=choose(),fm=flashOn?flashMode():'none';
+  try{
+    let src;
+    if(f==='long'){
+      if(fm!=='none')await flashStart(fm);
+      $('expoBar').style.width='0%';$('expo').classList.remove('hidden');
+      if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+      src=await captureLong();$('expo').classList.add('hidden');
+      await flashEnd(fm);
+    }else if(f==='delay'){
+      // Parece una foto normal: se congela la imagen y suena el «clic», pero la foto real se hace 2,5 s después.
+      const fr=grabFrame(),fz=$('freeze');fz.width=fr.width;fz.height=fr.height;fz.getContext('2d').drawImage(fr,0,0);
+      fz.classList.remove('hidden');snapFx();$('busy').classList.remove('hidden');
+      if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+      const lead=fm!=='none'?(fm==='torch'?450:350):0;
+      await sleep(DELAY_MS-lead);
+      if(fm!=='none')await flashStart(fm);
+      src=(video.videoWidth&&!video.paused)?grabFrame():fr;
+      await flashEnd(fm);fz.classList.add('hidden');
+    }else{
+      if(fm!=='none')await flashStart(fm);
+      src=grabFrame();snapFx();
+      await flashEnd(fm);
+    }
+    await process(f,src,true);
+  }catch(e){toast('Algo falló al revelar la foto');$('expo').classList.add('hidden');$('busy').classList.add('hidden');$('freeze').classList.add('hidden');flashEnd(fm)}
+  busy=false;$('shutter').disabled=false;
+}
+$('shutter').onclick=shoot;
+
+/* cámara del sistema (respaldo): sin vídeo no hay exposición real, se usa el desenfoque gaussiano */
+async function loadBitmap(file){
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}
+  try{return await createImageBitmap(file)}catch(e){}
+  return await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+}
+$('sysCam').onclick=()=>$('fileCam').click();
+$('fileCam').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file||busy)return;
+  busy=true;
+  try{
+    const bmp=await loadBitmap(file),bw=bmp.naturalWidth||bmp.width,bh=bmp.naturalHeight||bmp.height;
+    const [w,h]=fit(bw,bh),c=mk(w,h);c.getContext('2d').drawImage(bmp,0,0,w,h);
+    await process(choose(),c,false);
+  }catch(err){toast('No se pudo abrir esa foto')}
+  busy=false;
+};
+
+/* ---------- ayuda (icono de tres líneas) ---------- */
+const HELP={
+  ios:[
+    {t:'Instalar la app',c:'c',s:[
+      'Abre la dirección de la app en <b>Safari</b>. No vale Chrome ni los navegadores que se abren dentro de WhatsApp o Instagram.',
+      'Toca el botón <b>Compartir</b> (un cuadrado con una flecha hacia arriba), abajo en el centro de la pantalla.',
+      'Desliza el menú hacia abajo y toca <b>Añadir a pantalla de inicio</b>. Si no la ves, toca «Más» o «Ver más» al final de la lista.',
+      'Toca <b>Añadir</b>, arriba a la derecha.',
+      'Abre la app desde su icono en la pantalla de inicio y toca <b>Permitir</b> cuando pida la cámara.']},
+    {t:'Guardar las fotos',c:'g',s:[
+      'Pulsa el botón rojo para hacer la foto y espera a que se revele. Con el velo tarda unos 3 segundos más: mueve el móvil suavemente.',
+      'En la pantalla del resultado, toca <b>Guardar en Fotos</b>.',
+      'En el menú que se abre, toca <b>Guardar imagen</b>. Si no la ves, desliza la fila de acciones hacia la derecha.',
+      'La foto ya está en tu carrete, en la app <b>Fotos</b>.',
+      'Toca <b>Otra</b> para seguir haciendo fotos.']},
+    {t:'Galería de la fiesta',c:'y',s:[
+      'Cada foto se <b>sube sola</b> a la galería al hacerla (verás «Subida a la galería»). Sin cobertura, se queda en espera y se sube sola cuando vuelva.',
+      'La primera vez te pedirá el <b>código de la fiesta</b>. Pídeselo a quien organiza.',
+      'Para ver las fotos de todos, toca el botón <b>🖼️</b> de la cámara, abajo a la derecha.',
+      'Toca una foto para verla grande y guardarla. Con <b>Seleccionar</b> puedes guardar varias de golpe, y con <b>Todas (ZIP)</b>, todas en un archivo.']},
+    {t:'Botones de la cámara',c:'g',s:[
+      '<b>⚡ Flash</b>: con la cámara frontal 🔄, la pantalla se pone blanca y te ilumina al disparar. La linterna de atrás no se puede usar desde una web en iPhone.',
+      '<b>✨ Sin filtro</b>: activa este botón para que la próxima foto salga normal. Solo tienes <b>3 por móvil</b> y el número te dice cuántas quedan.',
+      'El resto de fotos salen con un filtro sorpresa. Hay uno que parece que hace la foto, pero la hace unos segundos después: ¡no te quedes quieto!']},
+    {t:'Si algo falla',c:'m',note:1,s:[
+      'La cámara no se abre: ve a <b>Ajustes → Safari → Cámara</b> (en iOS recientes, <b>Ajustes → Apps → Safari</b>) y elige «Preguntar» o «Permitir».',
+      'No ves los cambios tras una actualización: cierra la app deslizándola hacia arriba y ábrela dos veces.']}
+  ],
+  android:[
+    {t:'Instalar la app',c:'c',s:[
+      'Abre la dirección de la app en <b>Chrome</b>.',
+      'Toca los <b>tres puntos ⋮</b>, arriba a la derecha.',
+      'Toca <b>Instalar aplicación</b>. En algunos móviles pone «Añadir a la pantalla de inicio».',
+      'Confirma con <b>Instalar</b>. El icono aparece en tu pantalla de inicio o en la lista de aplicaciones.',
+      'Abre la app desde el icono y toca <b>Permitir</b> cuando pida la cámara.']},
+    {t:'Guardar las fotos',c:'g',s:[
+      'Pulsa el botón rojo para hacer la foto y espera a que se revele. Con el velo tarda unos 3 segundos más: mueve el móvil suavemente.',
+      'La foto se guarda <b>sola</b> en tu galería, en el álbum <b>Descargas</b>. Verás el aviso «Guardada en tu galería».',
+      'La primera vez, Chrome puede preguntar si permites <b>descargas múltiples</b>. Toca <b>Permitir</b> para que se guarden todas.',
+      'Para mandarla por WhatsApp u otra app, toca <b>Compartir</b>.',
+      'Si no la ves en la galería, búscala en la app <b>Archivos → Descargas</b>.']},
+    {t:'Galería de la fiesta',c:'y',s:[
+      'Cada foto se <b>sube sola</b> a la galería al hacerla (verás «Subida a la galería»). Sin cobertura, se queda en espera y se sube sola cuando vuelva.',
+      'La primera vez te pedirá el <b>código de la fiesta</b>. Pídeselo a quien organiza.',
+      'Para ver las fotos de todos, toca el botón <b>🖼️</b> de la cámara, abajo a la derecha.',
+      'Toca una foto para verla grande y guardarla. Con <b>Seleccionar</b> puedes guardar varias de golpe, y con <b>Todas (ZIP)</b>, todas en un archivo.']},
+    {t:'Botones de la cámara',c:'g',s:[
+      '<b>⚡ Flash</b>: con la cámara de atrás se enciende la linterna al disparar. Con la frontal 🔄, la pantalla se pone blanca y te ilumina. Si pone «no disponible», tu móvil no deja usarla desde la web.',
+      '<b>✨ Sin filtro</b>: activa este botón para que la próxima foto salga normal. Solo tienes <b>3 por móvil</b> y el número te dice cuántas quedan.',
+      'El resto de fotos salen con un filtro sorpresa. Hay uno que parece que hace la foto, pero la hace unos segundos después: ¡no te quedes quieto!']},
+    {t:'Si algo falla',c:'m',note:1,s:[
+      'La cámara no se abre: en los <b>Ajustes</b> del móvil, entra en <b>Aplicaciones</b>, busca la app (o Chrome) → <b>Permisos → Cámara → Permitir</b>.',
+      'No se guardan las fotos: en Chrome, <b>Ajustes → Configuración de sitios → Descargas automáticas</b> y permítelas.',
+      'Los nombres de los menús pueden variar un poco según la marca del móvil.']}
+  ]
+};
+let helpOS=/Android/i.test(navigator.userAgent)?'android':'ios';
+function renderHelp(){
+  document.querySelectorAll('.tabs2 button').forEach(b=>b.classList.toggle('on',b.dataset.os===helpOS));
+  $('hbody').innerHTML=HELP[helpOS].map(sec=>`<h3><span class="sw" style="--rot:-1deg"><span class="scrap ${sec.c}">${sec.t}</span></span></h3><ol class="${sec.note?'note':''}">${sec.s.map(s=>`<li>${s}</li>`).join('')}</ol>`).join('');
+  $('hbody').scrollTop=0;
+}
+$('helpBtn').onclick=()=>{renderHelp();$('help').classList.remove('hidden')};
+$('helpClose').onclick=()=>$('help').classList.add('hidden');
+document.querySelectorAll('.tabs2 button').forEach(b=>b.onclick=()=>{helpOS=b.dataset.os;renderHelp()});
+
+/* ---------- resultado ---------- */
+const UA=navigator.userAgent;
+const isAndroid=/Android/i.test(UA);
+const isIOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+function download(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+}
+let curId=null;
+function present(blob,f,lucky){
+  curBlob=blob;curId=null;
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  curName=`belen-infamia-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${f}.jpg`;
+  const img=$('out');if(img.dataset.u)URL.revokeObjectURL(img.dataset.u);
+  const u=URL.createObjectURL(blob);img.dataset.u=u;
+  img.classList.remove('dev');void img.offsetWidth;img.src=u;img.classList.add('dev');
+  const F=FILTERS[f];
+  $("tagRow").innerHTML="";
+  $('save').innerHTML=`<span class="sw" style="--rot:2deg"><span class="scrap g">${isIOS?'⬇ Guardar en Fotos':isAndroid?'📤 Compartir':'⬇ Guardar'}</span></span>`;
+  $('hint').textContent=isIOS?'Pulsa «Guardar en Fotos» y luego «Guardar imagen».':'';
+  if(isAndroid){download(blob,curName);toast('✔ Guardada en tu galería (álbum Descargas)',3500)}   // Android: va sola a la galería
+  $('cam').classList.add('hidden');$('res').classList.remove('hidden');
+  if(Cloud.configured()){$('cloudSt').textContent='☁ Subiendo a la galería…';Cloud.enqueue(blob,f).then(id=>{curId=id;paintSt()})}
+}
+$('again').onclick=()=>{$('res').classList.add('hidden');$('cam').classList.remove('hidden');if(!stream)startCam()};
+$('save').onclick=async()=>{
+  if(!curBlob)return;
+  const file=new File([curBlob],curName,{type:'image/jpeg'});
+  if((isIOS||isAndroid)&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  download(curBlob,curName);toast('Foto guardada en descargas');
+};
+
+/* ---------- nube ---------- */
+function paintSt(){
+  if(!Cloud.configured())return;
+  const s=Cloud.snap||{};const me=curId?(s.status?s.status(curId):'none'):'pending';
+  const el=$('cloudSt');
+  if(s.needCode&&me!=='done')el.innerHTML='☁ Falta el código de la fiesta para subirla';
+  else if(me==='done')el.textContent='☁ ¡Subida a la galería!';
+  else if(!navigator.onLine||s.error==='red')el.textContent='☁ Sin cobertura: se subirá sola en cuanto haya';
+  else el.textContent='☁ Subiendo a la galería…';
+  const b=$('galBadge');if(s.pending>0){b.textContent=s.pending;b.classList.remove('hidden')}else b.classList.add('hidden');
+}
+let askedCode=false;
+if(Cloud.configured()){
+  Cloud.onState(s=>{Cloud.snap=s;paintSt();if(s.needCode&&!askedCode){askedCode=true;Cloud.promptCode({skippable:true,text:'Escribe el código de la fiesta para subir tus fotos a la galería.'}).then(()=>{askedCode=false})}});
+  if(!Cloud.getCode())setTimeout(()=>{if(!askedCode){askedCode=true;Cloud.promptCode({skippable:true,text:'Escribe el código de la fiesta para subir tus fotos a la galería.'}).then(()=>{askedCode=false})}},600);
+  Cloud.flush();
+}else $('galBtn').classList.add('hidden');
+startCam();
+window.__app={pickFilter,force(f){forced=f},counts,shoot,choose};
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+})();
+</script>
+</body>
+</html>

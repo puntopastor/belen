@@ -1,0 +1,16 @@
+BELÉN DE LA INFAMIA — CÁMARA + GALERÍA (PWA)
+============================================
+Archivos para subir a GitHub (raíz del repositorio, sueltos):
+  index.html  galeria.html  cloud.js  config.js  sw.js  manifest.json  icon-180.png  icon-192.png  icon-512.png
+config.js ya lleva tu URL y tu clave publishable de Supabase.
+
+Filtros (al azar en cada foto): sepia 24,75 % · revelado químico 24,75 % · velo B/N (exposición larga 3 s) 24,75 %
+  · retardo 24,75 % (la foto real se hace 2,5 s después de pulsar; la pantalla se congela como si ya estuviera hecha) · sin filtro 1 %.
+
+Botones de la cámara
+  ⚡ Flash: linterna en Android (cámara trasera) y pantalla blanca con la cámara frontal. En iPhone la linterna de atrás no se puede usar desde una web.
+  ✨ Sin filtro: 3 fotos por móvil con cuenta atrás. Se activa antes de cada foto (cada vez sirve para una foto).
+     Para reiniciar el contador en una prueba: abrir la app con  ...?reset=1  al final de la dirección.
+
+Galería: ☑ Elegir fotos (o mantener pulsada una foto) para seleccionar y guardar varias; Todas (ZIP); 🔧 modo organizador.
+La pantalla del código incluye las instrucciones de instalación (iPhone / Android).
