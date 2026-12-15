@@ -165,7 +165,6 @@ a.side{text-decoration:none;position:relative;color:inherit}
   <div id="hint"></div>
   <div class="acts">
     <button id="again"><span class="sw" style="--rot:-2deg"><span class="scrap c">📷 Otra</span></span></button>
-    <button id="save"><span class="sw" style="--rot:2deg"><span class="scrap g">⬇ Guardar</span></span></button>
   </div>
 </div>
 
@@ -566,10 +565,10 @@ const HELP={
       'Abre la app desde su icono en la pantalla de inicio y toca <b>Permitir</b> cuando pida la cámara.']},
     {t:'Guardar las fotos',c:'g',s:[
       'Pulsa el botón rojo para hacer la foto y espera a que se revele. Con el velo tarda unos 3 segundos más: mueve el móvil suavemente.',
-      'En la pantalla del resultado, toca <b>Guardar en Fotos</b>.',
-      'En el menú que se abre, toca <b>Guardar imagen</b>. Si no la ves, desliza la fila de acciones hacia la derecha.',
-      'La foto ya está en tu carrete, en la app <b>Fotos</b>.',
-      'Toca <b>Otra</b> para seguir haciendo fotos.']},
+      'La foto se sube sola a la galería. Para guardarla en tu móvil, toca el botón <b>🖼️</b>, abajo a la derecha.',
+      'Toca la foto y luego <b>Guardar en Fotos</b>. En el menú que se abre, toca <b>Guardar imagen</b>.',
+      'Para guardar varias de golpe, toca <b>Elegir fotos</b>, marca las que quieras y pulsa <b>Guardar</b>.',
+      'Las fotos quedan en tu carrete, en la app <b>Fotos</b>.']},
     {t:'Galería de la fiesta',c:'y',s:[
       'Cada foto se <b>sube sola</b> a la galería al hacerla (verás «Subida a la galería»). Sin cobertura, se queda en espera y se sube sola cuando vuelva.',
       'La primera vez te pedirá el <b>código de la fiesta</b>. Pídeselo a quien organiza.',
@@ -592,10 +591,10 @@ const HELP={
       'Abre la app desde el icono y toca <b>Permitir</b> cuando pida la cámara.']},
     {t:'Guardar las fotos',c:'g',s:[
       'Pulsa el botón rojo para hacer la foto y espera a que se revele. Con el velo tarda unos 3 segundos más: mueve el móvil suavemente.',
-      'La foto se guarda <b>sola</b> en tu galería, en el álbum <b>Descargas</b>. Verás el aviso «Guardada en tu galería».',
-      'La primera vez, Chrome puede preguntar si permites <b>descargas múltiples</b>. Toca <b>Permitir</b> para que se guarden todas.',
-      'Para mandarla por WhatsApp u otra app, toca <b>Compartir</b>.',
-      'Si no la ves en la galería, búscala en la app <b>Archivos → Descargas</b>.']},
+      'La foto se sube sola a la galería. Para guardarla en tu móvil, toca el botón <b>🖼️</b>, abajo a la derecha.',
+      'Toca la foto y luego <b>Guardar / Compartir</b>. Elige <b>Guardar en el dispositivo</b> o tu galería.',
+      'Para guardar varias de golpe, toca <b>Elegir fotos</b>, marca las que quieras y pulsa <b>Guardar</b>.',
+      'Si no la ves en la galería del móvil, búscala en <b>Archivos → Descargas</b>.']},
     {t:'Galería de la fiesta',c:'y',s:[
       'Cada foto se <b>sube sola</b> a la galería al hacerla (verás «Subida a la galería»). Sin cobertura, se queda en espera y se sube sola cuando vuelva.',
       'La primera vez te pedirá el <b>código de la fiesta</b>. Pídeselo a quien organiza.',
@@ -639,21 +638,12 @@ function present(blob,f,lucky){
   img.classList.remove('dev');void img.offsetWidth;img.src=u;img.classList.add('dev');
   const F=FILTERS[f];
   $("tagRow").innerHTML="";
-  $('save').innerHTML=`<span class="sw" style="--rot:2deg"><span class="scrap g">${isIOS?'⬇ Guardar en Fotos':isAndroid?'📤 Compartir':'⬇ Guardar'}</span></span>`;
-  $('hint').textContent=isIOS?'Pulsa «Guardar en Fotos» y luego «Guardar imagen».':'';
-  if(isAndroid){download(blob,curName);toast('✔ Guardada en tu galería (álbum Descargas)',3500)}   // Android: va sola a la galería
+  $('hint').textContent='Para guardarla en tu móvil, ve a la galería 🖼️ de la cámara.';
   $('cam').classList.add('hidden');$('res').classList.remove('hidden');
   if(Cloud.configured()){$('cloudSt').textContent='☁ Subiendo a la galería…';Cloud.enqueue(blob,f).then(id=>{curId=id;paintSt()})}
 }
 $('again').onclick=()=>{$('res').classList.add('hidden');$('cam').classList.remove('hidden');if(!stream)startCam()};
-$('save').onclick=async()=>{
-  if(!curBlob)return;
-  const file=new File([curBlob],curName,{type:'image/jpeg'});
-  if((isIOS||isAndroid)&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}
-  }
-  download(curBlob,curName);toast('Foto guardada en descargas');
-};
+
 
 /* ---------- nube ---------- */
 function paintSt(){
