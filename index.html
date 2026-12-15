@@ -456,7 +456,7 @@ async function delayedShot(tok,fallback,fm){        // en segundo plano: espera,
 }
 let curShot=0;
 async function process(f,src,real){
-  $('busy').classList.remove('hidden');await nextFrame();
+  await nextFrame();
   try{
     const out=await applyFilter(f,src,real);
     await stamp(out);
